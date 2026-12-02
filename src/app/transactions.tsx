@@ -448,7 +448,7 @@ const balance = income - expense;
   <Text style={styles.closedText}>Closed</Text>
 )}
           {grouped[period].map((item) => (
-            <View style={[styles.item, { backgroundColor: isDark ? '#1f1f1f' : '#fff' }]}>
+             <View key={item.id} style={[styles.item, { backgroundColor: isDark ? '#1f1f1f' : '#fff' }]}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.itemCategory, { color: isDark ? '#fff' : '#111' }]}>{item.category}</Text>
                 {item.description && <Text style={[styles.itemDesc, { color: isDark ? '#aaa' : '#666' }]}>{item.description}</Text>}
