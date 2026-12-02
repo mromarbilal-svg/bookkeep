@@ -415,18 +415,18 @@ const balance = income - expense;
   ))}
 </View>
 
-          <View style={styles.summaryRow}>
-<View style={{ flex: 1, alignItems: 'center' }}>
-  <Text style={{ fontSize: 12, color: '#888' }}>Income</Text>
-  <Text style={[styles.income, { fontWeight: '700' }]}>{income.toFixed(2)}</Text>
+<View style={styles.summaryRow}>
+<View style={styles.summaryCol}>
+  <Text style={styles.summaryLabel}>Income</Text>
+  <Text style={[styles.income, styles.summaryValue]}>{income.toFixed(2)}</Text>
 </View>
-<View style={{ flex: 1, alignItems: 'center' }}>
-  <Text style={{ fontSize: 12, color: '#888' }}>Expenses</Text>
-  <Text style={[styles.expense, { fontWeight: '700' }]}>{expense.toFixed(2)}</Text>
+<View style={styles.summaryCol}>
+  <Text style={styles.summaryLabel}>Expenses</Text>
+  <Text style={[styles.expense, styles.summaryValue]}>{expense.toFixed(2)}</Text>
 </View>
-<View style={{ flex: 1, alignItems: 'center' }}>
-  <Text style={{ fontSize: 12, color: '#888' }}>Balance ({summaryCurrency})</Text>
-  <Text style={[balance >= 0 ? styles.income : styles.expense, { fontWeight: '700' }]}>{balance.toFixed(2)}</Text>
+<View style={styles.summaryCol}>
+  <Text style={styles.summaryLabel}>Balance ({summaryCurrency})</Text>
+  <Text style={[balance >= 0 ? styles.income : styles.expense, styles.summaryValue]}>{balance.toFixed(2)}</Text>
 </View>
 </View>
 <TouchableOpacity style={styles.closeBtn} onPress={() => downloadPDF(period)}>
@@ -514,7 +514,10 @@ const styles = StyleSheet.create({
   deleteText: { color: '#999', fontSize: 18 },
   receiptThumb: { width: 40, height: 40, borderRadius: 6, marginTop: 6 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 4 },
+  summaryCol: { flex: 1, alignItems: 'center' },
+  summaryLabel: { fontSize: 12, color: '#888' },
+  summaryValue: { fontWeight: '700' },
   closeBtn: { backgroundColor: '#111', padding: 10, borderRadius: 8, alignSelf: 'flex-start', marginBottom: 12 },
-closeBtnText: { color: '#fff', fontWeight: '600', fontSize: 13 },
-closedText: { color: '#16a34a', fontWeight: '600', marginBottom: 12 },
+  closeBtnText: { color: '#fff', fontWeight: '600', fontSize: 13 },
+  closedText: { color: '#16a34a', fontWeight: '600', marginBottom: 12 },
 });
