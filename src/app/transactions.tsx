@@ -416,9 +416,18 @@ const balance = income - expense;
 </View>
 
           <View style={styles.summaryRow}>
-<Text style={styles.income}>Income: {income.toFixed(2)} {summaryCurrency}</Text>
-<Text style={styles.expense}>Expenses: {expense.toFixed(2)} {summaryCurrency}</Text>
-<Text style={balance >= 0 ? styles.income : styles.expense}>Balance: {balance.toFixed(2)} {summaryCurrency}</Text>
+<View style={{ flex: 1, alignItems: 'center' }}>
+  <Text style={{ fontSize: 12, color: '#888' }}>Income</Text>
+  <Text style={[styles.income, { fontWeight: '700' }]}>{income.toFixed(2)}</Text>
+</View>
+<View style={{ flex: 1, alignItems: 'center' }}>
+  <Text style={{ fontSize: 12, color: '#888' }}>Expenses</Text>
+  <Text style={[styles.expense, { fontWeight: '700' }]}>{expense.toFixed(2)}</Text>
+</View>
+<View style={{ flex: 1, alignItems: 'center' }}>
+  <Text style={{ fontSize: 12, color: '#888' }}>Balance ({summaryCurrency})</Text>
+  <Text style={[balance >= 0 ? styles.income : styles.expense, { fontWeight: '700' }]}>{balance.toFixed(2)}</Text>
+</View>
 </View>
 <TouchableOpacity style={styles.closeBtn} onPress={() => downloadPDF(period)}>
   <Text style={styles.closeBtnText}>Download PDF</Text>
