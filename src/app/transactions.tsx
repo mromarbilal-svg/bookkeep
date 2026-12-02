@@ -1,11 +1,12 @@
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
-import { Alert, Image, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, Platform, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 const RATES: Record<string, number> = {
   SEK: 1,
   USD: 0.095,
@@ -194,7 +195,7 @@ async function downloadPDF(period: string) {
     </html>
   `;
 
-  if (typeof window !== 'undefined') {
+  if (Platform.OS === 'web') {
     // Web: open print dialog with clean HTML
     const printWindow = window.open('', '_blank');
     if (printWindow) {
@@ -206,8 +207,15 @@ async function downloadPDF(period: string) {
     }
   } else {
     // Mobile
-    const { uri } = await Print.printToFileAsync({ html });
-    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: monthName });
+     try {
+      const { base64 } = await Print.printToFileAsync({ html, base64: true });
+      if (!base64) throw new Error('Could not create PDF');
+      const shareable = new File(Paths.cache, `${period}.pdf`);
+      await shareable.write(base64, { encoding: 'base64' });
+      await Sharing.shareAsync(shareable.uri, { mimeType: 'application/pdf', UTI: '.pdf', dialogTitle: monthName });
+    } catch (e: any) {
+      Alert.alert('PDF error', e.message);
+    }
   }
 }
 
