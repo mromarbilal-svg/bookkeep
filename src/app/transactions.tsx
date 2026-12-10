@@ -458,7 +458,7 @@ export default function TransactionsScreen() {
                 </Text>
                 <TouchableOpacity
                   onPress={() => {
-                    if (typeof window !== 'undefined') {
+                    if (Platform.OS === 'web') {
                       // Web
                       if (window.confirm('Are you sure you want to delete this transaction?')) {
                         deleteTransaction(item.id);
