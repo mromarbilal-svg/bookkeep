@@ -42,6 +42,11 @@ export default function TransactionsScreen() {
   const [loading, setLoading] = useState(true);
   const [summaryCurrency, setSummaryCurrency] = useState('SEK');
   const rates = useRates();
+
+  function convert(t: Transaction) {
+    const inSek = Number(t.amount) / (rates[t.currency || 'SEK'] || 1);
+    return inSek * (rates[summaryCurrency] || 1);
+  }
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -144,8 +149,8 @@ export default function TransactionsScreen() {
 
   async function downloadPDF(period: string) {
     const items = grouped[period] || [];
-    const income = items.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
-    const expense = items.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+    const income = items.filter(t => t.type === 'income').reduce((s, t) => s + convert(t), 0);
+    const expense = items.filter(t => t.type === 'expense').reduce((s, t) => s + convert(t), 0);
     const balance = income - expense;
     const monthName = new Date(period + '-01').toLocaleString('en', { month: 'long', year: 'numeric' });
 
@@ -169,9 +174,9 @@ export default function TransactionsScreen() {
         <h1>${monthName}</h1>
         <p class="subtitle">Period summary</p>
         <div class="summary">
-          <strong>Income:</strong> ${income.toFixed(2)} &nbsp;&nbsp;
-          <strong>Expenses:</strong> ${expense.toFixed(2)} &nbsp;&nbsp;
-          <strong>Balance:</strong> ${balance.toFixed(2)}
+          <strong>Income:</strong> ${income.toFixed(2)} ${summaryCurrency} &nbsp;&nbsp;
+          <strong>Expenses:</strong> ${expense.toFixed(2)} ${summaryCurrency} &nbsp;&nbsp;
+          <strong>Balance:</strong> ${balance.toFixed(2)} ${summaryCurrency}
         </div>
         <table>
           <tr>
@@ -385,19 +390,9 @@ export default function TransactionsScreen() {
       <Text style={styles.listTitle}>By Period</Text>
       {Object.keys(grouped).sort().reverse().map((period) => {
         const items = grouped[period];
-        const income = items
-          .filter(t => t.type === 'income')
-          .reduce((s, t) => {
-            const inSek = Number(t.amount) / (rates[t.currency || 'SEK'] || 1);
-            return s + inSek * (rates[summaryCurrency] || 1);
-          }, 0);
+        const income = items.filter(t => t.type === 'income').reduce((s, t) => s + convert(t), 0);
 
-        const expense = items
-          .filter(t => t.type === 'expense')
-          .reduce((s, t) => {
-            const inSek = Number(t.amount) / (rates[t.currency || 'SEK'] || 1);
-            return s + inSek * (rates[summaryCurrency] || 1);
-          }, 0);
+        const expense = items.filter(t => t.type === 'expense').reduce((s, t) => s + convert(t), 0);
 
         const balance = income - expense;
         return (
