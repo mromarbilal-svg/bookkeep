@@ -25,6 +25,13 @@ type Transaction = {
 
 const CATEGORIES = ['Food', 'Transport', 'Shopping', 'Salary', 'Rent', 'Other'];
 
+function toDateString(d: Date) {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export default function TransactionsScreen() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [amount, setAmount] = useState('');
@@ -32,7 +39,7 @@ export default function TransactionsScreen() {
   const [description, setDescription] = useState('');
   const [type, setType] = useState<'income' | 'expense'>('expense');
   const [receipt, setReceipt] = useState<string | null>(null);
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(toDateString(new Date()));
   const [closedPeriods, setClosedPeriods] = useState<string[]>([]);
   const [currency, setCurrency] = useState('SEK');
   const { theme } = useTheme();
@@ -131,7 +138,7 @@ export default function TransactionsScreen() {
     setCategory('');
     setDescription('');
     setReceipt(null);
-    setDate(new Date().toISOString().split('T')[0]);
+    setDate(toDateString(new Date()));
     fetchTransactions();
   }
   async function closePeriod(period: string) {
@@ -301,7 +308,7 @@ export default function TransactionsScreen() {
         onChangeText={setAmount}
         keyboardType="numeric"
       />
-      {typeof window !== 'undefined' ? (
+      {Platform.OS === 'web' ? (
         <TextInput
           style={[styles.input, { backgroundColor: isDark ? '#1f1f1f' : '#fff', color: isDark ? '#fff' : '#111', borderColor: isDark ? '#333' : '#e5e5e5' }]}
           placeholder="Date (YYYY-MM-DD)"
@@ -319,15 +326,14 @@ export default function TransactionsScreen() {
           </TouchableOpacity>
           {showDatePicker && (
             <DateTimePicker
-              value={new Date(date)}
+              value={new Date(date + 'T00:00:00')}
               mode="date"
               display="default"
-              onChange={(event, selectedDate) => {
+              onValueChange={(_event, selectedDate) => {
                 setShowDatePicker(false);
-                if (selectedDate) {
-                  setDate(selectedDate.toISOString().split('T')[0]);
-                }
+                setDate(toDateString(selectedDate));
               }}
+              onDismiss={() => setShowDatePicker(false)}
             />
           )}
         </>
