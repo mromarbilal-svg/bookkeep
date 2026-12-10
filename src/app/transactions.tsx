@@ -1,3 +1,4 @@
+import { useRates } from '@/hooks/use-rates';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -7,11 +8,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
 import { Alert, Image, Platform, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-const RATES: Record<string, number> = {
-  SEK: 1,
-  USD: 0.095,
-  AED: 0.35,
-};
+
 
 type Transaction = {
   id: string;
@@ -44,28 +41,29 @@ export default function TransactionsScreen() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [summaryCurrency, setSummaryCurrency] = useState('SEK');
+  const rates = useRates();
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     fetchTransactions();
   }, []);
 
-async function onRefresh() {
-  setRefreshing(true);
-  await fetchTransactions();
-  setRefreshing(false);
-}
+  async function onRefresh() {
+    setRefreshing(true);
+    await fetchTransactions();
+    setRefreshing(false);
+  }
 
-async function fetchTransactions() {
-  setLoading(true);
-  const { data, error } = await supabase
-    .from('transactions')
-    .select('*')
-    .order('transaction_date', { ascending: false });
-  if (error) Alert.alert('Error', error.message);
-  else setTransactions(data || []);
-  setLoading(false);
-}
+  async function fetchTransactions() {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('transactions')
+      .select('*')
+      .order('transaction_date', { ascending: false });
+    if (error) Alert.alert('Error', error.message);
+    else setTransactions(data || []);
+    setLoading(false);
+  }
 
   async function pickImage() {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -94,7 +92,7 @@ async function fetchTransactions() {
     if (!numAmount || !category) {
       Alert.alert('Error', 'Amount and category are required');
       return;
-}
+    }
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
@@ -132,26 +130,26 @@ async function fetchTransactions() {
     fetchTransactions();
   }
   async function closePeriod(period: string) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
 
-  const { error } = await supabase.from('closed_periods').insert({
-    user_id: user.id,
-    period,
-  });
+    const { error } = await supabase.from('closed_periods').insert({
+      user_id: user.id,
+      period,
+    });
 
-  if (error) Alert.alert('Error', error.message);
-  else setClosedPeriods([...closedPeriods, period]);
-}
+    if (error) Alert.alert('Error', error.message);
+    else setClosedPeriods([...closedPeriods, period]);
+  }
 
-async function downloadPDF(period: string) {
-  const items = grouped[period] || [];
-  const income = items.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
-  const expense = items.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
-  const balance = income - expense;
-  const monthName = new Date(period + '-01').toLocaleString('en', { month: 'long', year: 'numeric' });
+  async function downloadPDF(period: string) {
+    const items = grouped[period] || [];
+    const income = items.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+    const expense = items.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+    const balance = income - expense;
+    const monthName = new Date(period + '-01').toLocaleString('en', { month: 'long', year: 'numeric' });
 
-  const html = `
+    const html = `
     <html>
       <head>
         <style>
@@ -195,29 +193,29 @@ async function downloadPDF(period: string) {
     </html>
   `;
 
-  if (Platform.OS === 'web') {
-    // Web: open print dialog with clean HTML
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(html);
-      printWindow.document.title = `${period}.pdf`;
-      printWindow.document.close();
-      printWindow.focus();
-      setTimeout(() => printWindow.print(), 300);
-    }
-  } else {
-    // Mobile
-     try {
-      const { base64 } = await Print.printToFileAsync({ html, base64: true });
-      if (!base64) throw new Error('Could not create PDF');
-      const shareable = new File(Paths.cache, `${period}.pdf`);
-      await shareable.write(base64, { encoding: 'base64' });
-      await Sharing.shareAsync(shareable.uri, { mimeType: 'application/pdf', UTI: '.pdf', dialogTitle: monthName });
-    } catch (e: any) {
-      Alert.alert('PDF error', e.message);
+    if (Platform.OS === 'web') {
+      // Web: open print dialog with clean HTML
+      const printWindow = window.open('', '_blank');
+      if (printWindow) {
+        printWindow.document.write(html);
+        printWindow.document.title = `${period}.pdf`;
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => printWindow.print(), 300);
+      }
+    } else {
+      // Mobile
+      try {
+        const { base64 } = await Print.printToFileAsync({ html, base64: true });
+        if (!base64) throw new Error('Could not create PDF');
+        const shareable = new File(Paths.cache, `${period}.pdf`);
+        await shareable.write(base64, { encoding: 'base64' });
+        await Sharing.shareAsync(shareable.uri, { mimeType: 'application/pdf', UTI: '.pdf', dialogTitle: monthName });
+      } catch (e: any) {
+        Alert.alert('PDF error', e.message);
+      }
     }
   }
-}
 
   async function deleteTransaction(id: string) {
     const { error } = await supabase.from('transactions').delete().eq('id', id);
@@ -225,266 +223,267 @@ async function downloadPDF(period: string) {
     else fetchTransactions();
   }
 
-const filtered = transactions.filter(t => 
-  t.category.toLowerCase().includes(search.toLowerCase()) ||
-  (t.description || '').toLowerCase().includes(search.toLowerCase())
-);
+  const filtered = transactions.filter(t =>
+    t.category.toLowerCase().includes(search.toLowerCase()) ||
+    (t.description || '').toLowerCase().includes(search.toLowerCase())
+  );
 
-const grouped = filtered.reduce((acc, t) => {
-  const key = t.period || 'No period';
-  if (!acc[key]) acc[key] = [];
-  acc[key].push(t);
-  return acc;
-}, {} as Record<string, Transaction[]>);
+  const grouped = filtered.reduce((acc, t) => {
+    const key = t.period || 'No period';
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(t);
+    return acc;
+  }, {} as Record<string, Transaction[]>);
 
   return (
-    <ScrollView 
-  style={[styles.container, { backgroundColor: isDark ? '#111' : '#f8f9fa' }]}
-  refreshControl={
-    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-  }
->
+    <ScrollView
+      style={[styles.container, { backgroundColor: isDark ? '#111' : '#f8f9fa' }]}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
+    >
       <Text style={styles.title}>New Transaction</Text>
 
       <View style={styles.typeRow}>
-<TouchableOpacity 
-  style={[
-    styles.typeBtn, 
-    { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' },
-    type === 'expense' && { backgroundColor: isDark ? '#3b82f6' : '#111', borderColor: isDark ? '#3b82f6' : '#111' }
-  ]} 
-  onPress={() => setType('expense')}
->
-  <Text style={[styles.typeText, { color: isDark ? '#fff' : '#333' }, type === 'expense' && styles.typeTextActive]}>
-    Expense
-  </Text>
-</TouchableOpacity>
-<TouchableOpacity 
-  style={[
-    styles.typeBtn, 
-    { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' },
-    type === 'income' && { backgroundColor: isDark ? '#3b82f6' : '#111', borderColor: isDark ? '#3b82f6' : '#111' }
-  ]} 
-  onPress={() => setType('income')}
->
-  <Text style={[styles.typeText, { color: isDark ? '#fff' : '#333' }, type === 'income' && styles.typeTextActive]}>
-    Income
-  </Text>
-</TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.typeBtn,
+            { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' },
+            type === 'expense' && { backgroundColor: isDark ? '#3b82f6' : '#111', borderColor: isDark ? '#3b82f6' : '#111' }
+          ]}
+          onPress={() => setType('expense')}
+        >
+          <Text style={[styles.typeText, { color: isDark ? '#fff' : '#333' }, type === 'expense' && styles.typeTextActive]}>
+            Expense
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.typeBtn,
+            { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' },
+            type === 'income' && { backgroundColor: isDark ? '#3b82f6' : '#111', borderColor: isDark ? '#3b82f6' : '#111' }
+          ]}
+          onPress={() => setType('income')}
+        >
+          <Text style={[styles.typeText, { color: isDark ? '#fff' : '#333' }, type === 'income' && styles.typeTextActive]}>
+            Income
+          </Text>
+        </TouchableOpacity>
       </View>
       <View style={styles.typeRow}>
-{['SEK', 'AED', 'USD'].map((cur) => (
-  <TouchableOpacity
-    key={cur}
-    style={[
-      styles.typeBtn,
-      { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' },
-      currency === cur && { backgroundColor: isDark ? '#3b82f6' : '#111', borderColor: isDark ? '#3b82f6' : '#111' }
-    ]}
-    onPress={() => setCurrency(cur)}
-  >
-    <Text style={[styles.typeText, { color: isDark ? '#fff' : '#333' }, currency === cur && styles.typeTextActive]}>
-      {cur}
-    </Text>
-  </TouchableOpacity>
-))}
-</View>
-
-      <TextInput 
-  style={[styles.input, { backgroundColor: isDark ? '#1f1f1f' : '#fff', color: isDark ? '#fff' : '#111', borderColor: isDark ? '#333' : '#e5e5e5' }]} 
-  placeholder="Amount" 
-  placeholderTextColor={isDark ? '#888' : '#999'}
-  value={amount} 
-  onChangeText={setAmount} 
-  keyboardType="numeric" 
-/>
-{typeof window !== 'undefined' ? (
-  <TextInput
-    style={[styles.input, { backgroundColor: isDark ? '#1f1f1f' : '#fff', color: isDark ? '#fff' : '#111', borderColor: isDark ? '#333' : '#e5e5e5' }]}
-    placeholder="Date (YYYY-MM-DD)"
-    placeholderTextColor={isDark ? '#888' : '#999'}
-    value={date}
-    onChangeText={setDate}
-  />
-) : (
-  <>
-    <TouchableOpacity 
-      style={[styles.input, { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' }]} 
-      onPress={() => setShowDatePicker(true)}
-    >
-      <Text style={{ color: isDark ? '#fff' : '#111' }}>{date}</Text>
-    </TouchableOpacity>
-    {showDatePicker && (
-      <DateTimePicker
-        value={new Date(date)}
-        mode="date"
-        display="default"
-        onChange={(event, selectedDate) => {
-          setShowDatePicker(false);
-          if (selectedDate) {
-            setDate(selectedDate.toISOString().split('T')[0]);
-          }
-        }}
-      />
-    )}
-  </>
-)}
-
-      <View style={styles.categories}>
-{CATEGORIES.map((cat) => (
-  <TouchableOpacity 
-    key={cat} 
-    style={[
-      styles.catBtn, 
-      { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' },
-      category === cat && { backgroundColor: isDark ? '#3b82f6' : '#111', borderColor: isDark ? '#3b82f6' : '#111' }
-    ]} 
-    onPress={() => setCategory(cat)}
-  >
-    <Text style={[styles.catText, { color: isDark ? '#fff' : '#333' }, category === cat && styles.catTextActive]}>
-      {cat}
-    </Text>
-  </TouchableOpacity>
-))}
+        {['SEK', 'AED', 'USD'].map((cur) => (
+          <TouchableOpacity
+            key={cur}
+            style={[
+              styles.typeBtn,
+              { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' },
+              currency === cur && { backgroundColor: isDark ? '#3b82f6' : '#111', borderColor: isDark ? '#3b82f6' : '#111' }
+            ]}
+            onPress={() => setCurrency(cur)}
+          >
+            <Text style={[styles.typeText, { color: isDark ? '#fff' : '#333' }, currency === cur && styles.typeTextActive]}>
+              {cur}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
-      <TextInput 
-  style={[styles.input, { backgroundColor: isDark ? '#1f1f1f' : '#fff', color: isDark ? '#fff' : '#111', borderColor: isDark ? '#333' : '#e5e5e5' }]} 
-  placeholder="Description (optional)" 
-  placeholderTextColor={isDark ? '#888' : '#999'}
-  value={description} 
-  onChangeText={setDescription} 
-/>
+      <TextInput
+        style={[styles.input, { backgroundColor: isDark ? '#1f1f1f' : '#fff', color: isDark ? '#fff' : '#111', borderColor: isDark ? '#333' : '#e5e5e5' }]}
+        placeholder="Amount"
+        placeholderTextColor={isDark ? '#888' : '#999'}
+        value={amount}
+        onChangeText={setAmount}
+        keyboardType="numeric"
+      />
+      {typeof window !== 'undefined' ? (
+        <TextInput
+          style={[styles.input, { backgroundColor: isDark ? '#1f1f1f' : '#fff', color: isDark ? '#fff' : '#111', borderColor: isDark ? '#333' : '#e5e5e5' }]}
+          placeholder="Date (YYYY-MM-DD)"
+          placeholderTextColor={isDark ? '#888' : '#999'}
+          value={date}
+          onChangeText={setDate}
+        />
+      ) : (
+        <>
+          <TouchableOpacity
+            style={[styles.input, { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' }]}
+            onPress={() => setShowDatePicker(true)}
+          >
+            <Text style={{ color: isDark ? '#fff' : '#111' }}>{date}</Text>
+          </TouchableOpacity>
+          {showDatePicker && (
+            <DateTimePicker
+              value={new Date(date)}
+              mode="date"
+              display="default"
+              onChange={(event, selectedDate) => {
+                setShowDatePicker(false);
+                if (selectedDate) {
+                  setDate(selectedDate.toISOString().split('T')[0]);
+                }
+              }}
+            />
+          )}
+        </>
+      )}
 
-<TouchableOpacity 
-  style={[styles.photoBtn, { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' }]} 
-  onPress={pickImage}
->
-  <Text style={[styles.photoBtnText, { color: isDark ? '#fff' : '#333' }]}>
-    {receipt ? 'Photo selected' : 'Attach receipt photo'}
-  </Text>
-</TouchableOpacity>
+      <View style={styles.categories}>
+        {CATEGORIES.map((cat) => (
+          <TouchableOpacity
+            key={cat}
+            style={[
+              styles.catBtn,
+              { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' },
+              category === cat && { backgroundColor: isDark ? '#3b82f6' : '#111', borderColor: isDark ? '#3b82f6' : '#111' }
+            ]}
+            onPress={() => setCategory(cat)}
+          >
+            <Text style={[styles.catText, { color: isDark ? '#fff' : '#333' }, category === cat && styles.catTextActive]}>
+              {cat}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <TextInput
+        style={[styles.input, { backgroundColor: isDark ? '#1f1f1f' : '#fff', color: isDark ? '#fff' : '#111', borderColor: isDark ? '#333' : '#e5e5e5' }]}
+        placeholder="Description (optional)"
+        placeholderTextColor={isDark ? '#888' : '#999'}
+        value={description}
+        onChangeText={setDescription}
+      />
+
+      <TouchableOpacity
+        style={[styles.photoBtn, { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' }]}
+        onPress={pickImage}
+      >
+        <Text style={[styles.photoBtnText, { color: isDark ? '#fff' : '#333' }]}>
+          {receipt ? 'Photo selected' : 'Attach receipt photo'}
+        </Text>
+      </TouchableOpacity>
       {receipt && <Image source={{ uri: receipt }} style={styles.preview} />}
 
       <TouchableOpacity style={styles.addButton} onPress={addTransaction}>
         <Text style={styles.addButtonText}>Add Transaction</Text>
       </TouchableOpacity>
       <TextInput
-  style={[styles.input, { backgroundColor: isDark ? '#1f1f1f' : '#fff', color: isDark ? '#fff' : '#111', borderColor: isDark ? '#333' : '#e5e5e5' }]}
-  placeholder="Search category or description"
-  placeholderTextColor={isDark ? '#888' : '#999'}
-  value={search}
-  onChangeText={setSearch}
-/>
-{loading ? (
-  <Text style={{ textAlign: 'center', color: isDark ? '#aaa' : '#666', marginTop: 40 }}>Loading...</Text>
-) : Object.keys(grouped).length === 0 ? (
-  <Text style={{ textAlign: 'center', color: isDark ? '#aaa' : '#666', marginTop: 40 }}>
-    {search ? 'No matching transactions' : 'No transactions yet'}
-  </Text>
-) : null}
+        style={[styles.input, { backgroundColor: isDark ? '#1f1f1f' : '#fff', color: isDark ? '#fff' : '#111', borderColor: isDark ? '#333' : '#e5e5e5' }]}
+        placeholder="Search category or description"
+        placeholderTextColor={isDark ? '#888' : '#999'}
+        value={search}
+        onChangeText={setSearch}
+      />
+      {loading ? (
+        <Text style={{ textAlign: 'center', color: isDark ? '#aaa' : '#666', marginTop: 40 }}>Loading...</Text>
+      ) : Object.keys(grouped).length === 0 ? (
+        <Text style={{ textAlign: 'center', color: isDark ? '#aaa' : '#666', marginTop: 40 }}>
+          {search ? 'No matching transactions' : 'No transactions yet'}
+        </Text>
+      ) : null}
 
       <Text style={styles.listTitle}>By Period</Text>
       {Object.keys(grouped).sort().reverse().map((period) => {
         const items = grouped[period];
         const income = items
-        .filter(t => t.type === 'income')
-        .reduce((s, t) => {
-        const inSek = Number(t.amount) / (RATES[t.currency || 'SEK'] || 1);
-        return s + inSek * (RATES[summaryCurrency] || 1);
-  }, 0);
+          .filter(t => t.type === 'income')
+          .reduce((s, t) => {
+            const inSek = Number(t.amount) / (rates[t.currency || 'SEK'] || 1);
+            return s + inSek * (rates[summaryCurrency] || 1);
+          }, 0);
 
-const expense = items
-  .filter(t => t.type === 'expense')
-  .reduce((s, t) => {
-    const inSek = Number(t.amount) / (RATES[t.currency || 'SEK'] || 1);
-    return s + inSek * (RATES[summaryCurrency] || 1);
-  }, 0);
+        const expense = items
+          .filter(t => t.type === 'expense')
+          .reduce((s, t) => {
+            const inSek = Number(t.amount) / (rates[t.currency || 'SEK'] || 1);
+            return s + inSek * (rates[summaryCurrency] || 1);
+          }, 0);
 
-const balance = income - expense;
-  return (
-        <View key={period} style={styles.periodBlock}>
-          <Text style={styles.periodTitle}>{period}</Text>
-          <View style={styles.typeRow}>
-  {['SEK', 'USD', 'AED'].map((cur) => (
-    <TouchableOpacity
-      key={cur}
-      style={[
-        styles.typeBtn,
-        { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' },
-        summaryCurrency === cur && { backgroundColor: isDark ? '#3b82f6' : '#111', borderColor: isDark ? '#3b82f6' : '#111' }
-      ]}
-      onPress={() => setSummaryCurrency(cur)}
-    >
-      <Text style={[styles.typeText, { color: isDark ? '#fff' : '#333' }, summaryCurrency === cur && { color: '#fff' }]}>
-        {cur}
-      </Text>
-    </TouchableOpacity>
-  ))}
-</View>
-
-<View style={styles.summaryRow}>
-<View style={styles.summaryCol}>
-  <Text style={styles.summaryLabel}>Income</Text>
-  <Text style={[styles.income, styles.summaryValue]}>{income.toFixed(2)}</Text>
-</View>
-<View style={styles.summaryCol}>
-  <Text style={styles.summaryLabel}>Expenses</Text>
-  <Text style={[styles.expense, styles.summaryValue]}>{expense.toFixed(2)}</Text>
-</View>
-<View style={styles.summaryCol}>
-  <Text style={styles.summaryLabel}>Balance ({summaryCurrency})</Text>
-  <Text style={[balance >= 0 ? styles.income : styles.expense, styles.summaryValue]}>{balance.toFixed(2)}</Text>
-</View>
-</View>
-<TouchableOpacity style={styles.closeBtn} onPress={() => downloadPDF(period)}>
-  <Text style={styles.closeBtnText}>Download PDF</Text>
-</TouchableOpacity>
-{!closedPeriods.includes(period) ? (
-  <TouchableOpacity style={styles.closeBtn} onPress={() => closePeriod(period)}>
-    <Text style={styles.closeBtnText}>Close period</Text>
-  </TouchableOpacity>
-) : (
-  <Text style={styles.closedText}>Closed</Text>
-)}
-          {grouped[period].map((item) => (
-             <View key={item.id} style={[styles.item, { backgroundColor: isDark ? '#1f1f1f' : '#fff' }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.itemCategory, { color: isDark ? '#fff' : '#111' }]}>{item.category}</Text>
-                {item.description && <Text style={[styles.itemDesc, { color: isDark ? '#aaa' : '#666' }]}>{item.description}</Text>}
-                <Text style={[styles.itemDate, { color: isDark ? '#ccc' : '#999' }]}>{item.transaction_date}</Text>
-                {item.receipt_url && <Image source={{ uri: item.receipt_url }} style={styles.receiptThumb} />}
-              </View>
-              <Text style={[styles.itemAmount, item.type === 'income' ? styles.income : styles.expense]}>
-                {item.type === 'income' ? '+' : '-'}{item.amount} {item.currency || 'SEK'}
-              </Text>
-<TouchableOpacity 
-  onPress={() => {
-    if (typeof window !== 'undefined') {
-      // Web
-      if (window.confirm('Are you sure you want to delete this transaction?')) {
-        deleteTransaction(item.id);
-      }
-    } else {
-      // Mobile
-      Alert.alert(
-        'Delete transaction',
-        'Are you sure you want to delete this transaction?',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Delete', style: 'destructive', onPress: () => deleteTransaction(item.id) }
-        ]
-      );
-    }
-  }} 
-  style={styles.deleteBtn}
->
-  <Text style={styles.deleteText}>✕</Text>
-</TouchableOpacity>
+        const balance = income - expense;
+        return (
+          <View key={period} style={styles.periodBlock}>
+            <Text style={styles.periodTitle}>{period}</Text>
+            <View style={styles.typeRow}>
+              {['SEK', 'USD', 'AED'].map((cur) => (
+                <TouchableOpacity
+                  key={cur}
+                  style={[
+                    styles.typeBtn,
+                    { backgroundColor: isDark ? '#1f1f1f' : '#fff', borderColor: isDark ? '#333' : '#e5e5e5' },
+                    summaryCurrency === cur && { backgroundColor: isDark ? '#3b82f6' : '#111', borderColor: isDark ? '#3b82f6' : '#111' }
+                  ]}
+                  onPress={() => setSummaryCurrency(cur)}
+                >
+                  <Text style={[styles.typeText, { color: isDark ? '#fff' : '#333' }, summaryCurrency === cur && { color: '#fff' }]}>
+                    {cur}
+                  </Text>
+                </TouchableOpacity>
+              ))}
             </View>
-          ))}
-        </View>
-      );})}
+
+            <View style={styles.summaryRow}>
+              <View style={styles.summaryCol}>
+                <Text style={styles.summaryLabel}>Income</Text>
+                <Text style={[styles.income, styles.summaryValue]}>{income.toFixed(2)}</Text>
+              </View>
+              <View style={styles.summaryCol}>
+                <Text style={styles.summaryLabel}>Expenses</Text>
+                <Text style={[styles.expense, styles.summaryValue]}>{expense.toFixed(2)}</Text>
+              </View>
+              <View style={styles.summaryCol}>
+                <Text style={styles.summaryLabel}>Balance ({summaryCurrency})</Text>
+                <Text style={[balance >= 0 ? styles.income : styles.expense, styles.summaryValue]}>{balance.toFixed(2)}</Text>
+              </View>
+            </View>
+            <TouchableOpacity style={styles.closeBtn} onPress={() => downloadPDF(period)}>
+              <Text style={styles.closeBtnText}>Download PDF</Text>
+            </TouchableOpacity>
+            {!closedPeriods.includes(period) ? (
+              <TouchableOpacity style={styles.closeBtn} onPress={() => closePeriod(period)}>
+                <Text style={styles.closeBtnText}>Close period</Text>
+              </TouchableOpacity>
+            ) : (
+              <Text style={styles.closedText}>Closed</Text>
+            )}
+            {grouped[period].map((item) => (
+              <View key={item.id} style={[styles.item, { backgroundColor: isDark ? '#1f1f1f' : '#fff' }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.itemCategory, { color: isDark ? '#fff' : '#111' }]}>{item.category}</Text>
+                  {item.description && <Text style={[styles.itemDesc, { color: isDark ? '#aaa' : '#666' }]}>{item.description}</Text>}
+                  <Text style={[styles.itemDate, { color: isDark ? '#ccc' : '#999' }]}>{item.transaction_date}</Text>
+                  {item.receipt_url && <Image source={{ uri: item.receipt_url }} style={styles.receiptThumb} />}
+                </View>
+                <Text style={[styles.itemAmount, item.type === 'income' ? styles.income : styles.expense]}>
+                  {item.type === 'income' ? '+' : '-'}{item.amount} {item.currency || 'SEK'}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    if (typeof window !== 'undefined') {
+                      // Web
+                      if (window.confirm('Are you sure you want to delete this transaction?')) {
+                        deleteTransaction(item.id);
+                      }
+                    } else {
+                      // Mobile
+                      Alert.alert(
+                        'Delete transaction',
+                        'Are you sure you want to delete this transaction?',
+                        [
+                          { text: 'Cancel', style: 'cancel' },
+                          { text: 'Delete', style: 'destructive', onPress: () => deleteTransaction(item.id) }
+                        ]
+                      );
+                    }
+                  }}
+                  style={styles.deleteBtn}
+                >
+                  <Text style={styles.deleteText}>✕</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        );
+      })}
     </ScrollView>
   );
 }
