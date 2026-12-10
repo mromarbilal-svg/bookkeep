@@ -1,3 +1,4 @@
+import { ExternalLink } from '@/components/external-link';
 import { useRates } from '@/hooks/use-rates';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
@@ -117,6 +118,9 @@ export default function HomeScreen() {
             <Text style={[styles.expense, { color: isDark ? '#dc2626' : '#dc2626' }]}>{summary.expense.toFixed(2)}</Text>
           </View>
         </View>
+        <ExternalLink href="https://www.exchangerate-api.com" style={styles.ratesCredit}>
+          Rates By Exchange Rate API
+        </ExternalLink>
       </View>
 
       <TouchableOpacity style={styles.card} onPress={() => router.push('/transactions')}>
@@ -147,6 +151,7 @@ const styles = StyleSheet.create({
   positive: { color: '#16a34a' },
   negative: { color: '#dc2626' },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  ratesCredit: { fontSize: 11, color: '#888', marginTop: 12, textAlign: 'center' },
   summaryLabel: { fontSize: 13, color: '#888', marginBottom: 4 },
   income: { fontSize: 18, fontWeight: '600', color: '#16a34a' },
   expense: { fontSize: 18, fontWeight: '600', color: '#dc2626' },
