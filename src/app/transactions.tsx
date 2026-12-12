@@ -49,6 +49,7 @@ export default function TransactionsScreen() {
   const [loading, setLoading] = useState(true);
   const [summaryCurrency, setSummaryCurrency] = useState('SEK');
   const rates = useRates();
+  const [receiptLinks, setReceiptLinks] = useState<Record<string, string>>({});
 
   function convert(t: Transaction) {
     const inSek = Number(t.amount) / (rates[t.currency || 'SEK'] || 1);
@@ -73,7 +74,10 @@ export default function TransactionsScreen() {
       .select('*')
       .order('transaction_date', { ascending: false });
     if (error) Alert.alert('Error', error.message);
-    else setTransactions(data || []);
+    else {
+      setTransactions(data || []);
+      loadReceiptLinks(data || []);
+    }
     setLoading(false);
   }
 
@@ -86,17 +90,27 @@ export default function TransactionsScreen() {
     if (!result.canceled) setReceipt(result.assets[0].uri);
   }
 
-  async function uploadReceipt(uri: string, transactionId: string) {
-    const response = await fetch(uri);
-    const blob = await response.blob();
-    const fileName = `${transactionId}-${Date.now()}.jpg`;
-    const { error } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/jpeg' });
+  async function loadReceiptLinks(list: Transaction[]) {
+    const paths = list.map(t => t.receipt_url).filter((p): p is string => !!p);
+    if (paths.length === 0) return;
+    const { data } = await supabase.storage.from('receipts').createSignedUrls(paths, 60 * 60);
+    const links: Record<string, string> = {};
+    data?.forEach(item => {
+      if (item.path && item.signedUrl) links[item.path] = item.signedUrl;
+    });
+    setReceiptLinks(links);
+  }
+
+
+  async function uploadReceipt(uri: string, userId: string, transactionId: string) {
+    const bytes = await new File(uri).bytes();
+    const path = `${userId}/${transactionId}.jpg`;
+    const { error } = await supabase.storage.from('receipts').upload(path, bytes, { contentType: 'image/jpeg' });
     if (error) {
       Alert.alert('Upload error', error.message);
       return null;
     }
-    const { data } = supabase.storage.from('receipts').getPublicUrl(fileName);
-    return data.publicUrl;
+    return path;
   }
 
   async function addTransaction() {
@@ -128,9 +142,9 @@ export default function TransactionsScreen() {
     }
 
     if (receipt) {
-      const receiptUrl = await uploadReceipt(receipt, data.id);
-      if (receiptUrl) {
-        await supabase.from('transactions').update({ receipt_url: receiptUrl }).eq('id', data.id);
+      const receiptPath = await uploadReceipt(receipt, user.id, data.id);
+      if (receiptPath) {
+        await supabase.from('transactions').update({ receipt_url: receiptPath }).eq('id', data.id);
       }
     }
 
@@ -452,7 +466,7 @@ export default function TransactionsScreen() {
                   <Text style={[styles.itemCategory, { color: isDark ? '#fff' : '#111' }]}>{item.category}</Text>
                   {item.description && <Text style={[styles.itemDesc, { color: isDark ? '#aaa' : '#666' }]}>{item.description}</Text>}
                   <Text style={[styles.itemDate, { color: isDark ? '#ccc' : '#999' }]}>{item.transaction_date}</Text>
-                  {item.receipt_url && <Image source={{ uri: item.receipt_url }} style={styles.receiptThumb} />}
+                  {item.receipt_url && receiptLinks[item.receipt_url] && <Image source={{ uri: receiptLinks[item.receipt_url] }} style={styles.receiptThumb} />}
                 </View>
                 <Text style={[styles.itemAmount, item.type === 'income' ? styles.income : styles.expense]}>
                   {item.type === 'income' ? '+' : '-'}{item.amount} {item.currency || 'SEK'}
