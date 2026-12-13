@@ -19,53 +19,51 @@ export default function LoginScreen() {
     else router.replace('/');
   }
 
-  
+
 
   return (
     <View style={[styles.container, { backgroundColor: isDark ? '#111' : '#f8f9fa' }]}>
       <Text style={styles.title}>Log in</Text>
       <TextInput
-  style={[styles.input, { 
-    backgroundColor: isDark ? '#1f1f1f' : '#fff', 
-    color: isDark ? '#fff' : '#111',
-    borderColor: isDark ? '#333' : '#e5e5e5'
-  }]}
-  placeholder="Email"
-  placeholderTextColor={isDark ? '#888' : '#999'}
-  value={email}
-  onChangeText={setEmail}
-  autoCapitalize="none"
-  keyboardType="email-address"
-/>
+        style={[styles.input, {
+          backgroundColor: isDark ? '#1f1f1f' : '#fff',
+          color: isDark ? '#fff' : '#111',
+          borderColor: isDark ? '#333' : '#e5e5e5'
+        }]}
+        placeholder="Email"
+        placeholderTextColor={isDark ? '#888' : '#999'}
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+      />
       <TextInput
-  style={[styles.input, { 
-    backgroundColor: isDark ? '#1f1f1f' : '#fff', 
-    color: isDark ? '#fff' : '#111',
-    borderColor: isDark ? '#333' : '#e5e5e5'
-  }]}
-  placeholder="Password"
-  placeholderTextColor={isDark ? '#888' : '#999'}
-  value={password}
-  onChangeText={setPassword}
-  secureTextEntry
-/>
+        style={[styles.input, {
+          backgroundColor: isDark ? '#1f1f1f' : '#fff',
+          color: isDark ? '#fff' : '#111',
+          borderColor: isDark ? '#333' : '#e5e5e5'
+        }]}
+        placeholder="Password"
+        placeholderTextColor={isDark ? '#888' : '#999'}
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+      />
       <TouchableOpacity style={styles.button} onPress={signIn} disabled={loading}>
         <Text style={styles.buttonText}>{loading ? 'Loading...' : 'Log in'}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={async () => {
-  const email = prompt('Enter your email');
-  if (!email) return;
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
-  if (error) Alert.alert('Error', error.message);
-  else Alert.alert('Check your email', 'Password reset link sent');
-}}>
-  <Text style={{ color: '#666', marginTop: 16, textAlign: 'center' }}>Forgot password?</Text>
-</TouchableOpacity>
-      
-      <TouchableOpacity onPress={() => router.push('/(auth)/signup')}>
-        <Text style={styles.link}>Don't have an account? Sign up</Text>
+        const email = prompt('Enter your email');
+        if (!email) return;
+        const { error } = await supabase.auth.resetPasswordForEmail(email);
+        if (error) Alert.alert('Error', error.message);
+        else Alert.alert('Check your email', 'Password reset link sent');
+      }}>
+        <Text style={{ color: '#666', marginTop: 16, textAlign: 'center' }}>Forgot password?</Text>
       </TouchableOpacity>
+
+
     </View>
   );
 }
