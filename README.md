@@ -1,40 +1,51 @@
 # Bookkeep
 
-A simple, modern bookkeeping app built with Expo and Supabase.
-
-Track income and expenses, attach receipt photos, group transactions by month, and close periods.
+A private bookkeeping app for Android, built with Expo, React Native and Supabase.
+I built it line by line to learn JavaScript, React and TypeScript, and I use it for my own real bookkeeping.
 
 ## Features
 
-- User authentication (sign up / log in)
-- Add transactions with amount, category, description, and date
-- Attach receipt photos
-- Monthly grouping with income, expenses, and balance summary
+- Log in with a remembered session (no typing your password every time)
+- Add income and expenses with amount, category, description and date (native date picker)
+- Attach receipt photos, stored privately per user
+- Multi-currency: SEK, USD and AED with live exchange rates
+- Monthly grouping with income, expenses and balance summary
 - Close periods
-- Cross-platform (web + mobile)
+- Export a month as PDF
+- Export all transactions as CSV (opens in Google Sheets / Excel)
+- Delete transactions with confirmation
 
 ## Tech Stack
 
-- React Native + Expo
+- React Native + Expo (Expo Router)
 - TypeScript
-- Supabase (Auth, Database, Storage)
-- Expo Router
+- Supabase: Auth, Postgres database, Storage
+- EAS Build (Android APK)
+- Exchange rates: [ExchangeRate-API](https://www.exchangerate-api.com)
 
-## Getting Started
+## Security
 
-1. Clone the repository
-2. Install dependencies:
-   ```bash
-   npm install
-Create a .env file or update src/lib/supabase.ts with your Supabase URL and anon key
-Start the app:Bashnpx expo start
-Project Structuretextsrc/
+- Row Level Security on every table: users can only read and write their own rows
+- Private storage bucket with per-user folders and short-lived signed URLs for receipts
+- Public sign-ups disabled (single-user app)
+- Only the Supabase publishable key is in the code. It is safe to be public because access is enforced by RLS.
+
+## Project Structure
+
+```
+src/
   app/          # Screens (Expo Router)
-  lib/          # Supabase clientStatusWork in progress. Core transaction and period features are functional.text4. Save the file.
+  components/   # Reusable components
+  hooks/        # Custom hooks (live exchange rates)
+  lib/          # Supabase client, CSV export, theme
+```
 
-You can commit it later if you want:
+## Running it yourself
 
-```bash
-git add README.md
-git commit -m "Update README"
-git push
+1. Clone the repo and run `npm install`
+2. Create your own Supabase project and put its URL and publishable key in `src/lib/supabase.ts`
+3. `npx expo start`
+
+## Status
+
+In daily use on my own phone. Next up: over-the-air updates with EAS Update.
