@@ -3,6 +3,17 @@
 A private bookkeeping app for Android, built with Expo, React Native and Supabase.
 I built it line by line to learn JavaScript, React and TypeScript, and I use it for my own real bookkeeping.
 
+## Screenshots
+
+<p>
+  <img src="assets/screenshots/home.png" width="200" alt="Home screen with balance, income and expenses">
+  <img src="assets/screenshots/new-transaction.png" width="200" alt="New transaction form">
+  <img src="assets/screenshots/transactions.png" width="200" alt="Transactions grouped by month">
+  <img src="assets/screenshots/settings.png" width="200" alt="Settings screen">
+</p>
+
+<sub>Screenshots show demo data.</sub>
+
 ## Features
 
 - Log in with a remembered session (no typing your password every time)
